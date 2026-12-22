@@ -1,0 +1,36 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - run: mkdir -p www && cp index.html www/
+      - run: npm install
+      - run: npx cap add android
+      - run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
+      - name: icon
+        run: |
+          R=android/app/src/main/res
+          for n in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            convert icon.png -resize 432x432 $R/mipmap-$n/ic_launcher_foreground.png
+            convert icon.png -background '#0b4b38' -flatten -gravity center -crop 70%x70%+0+0 +repage -resize 192x192 $R/mipmap-$n/ic_launcher.png
+            cp $R/mipmap-$n/ic_launcher.png $R/mipmap-$n/ic_launcher_round.png
+          done
+          echo '<resources><color name="quran_bg">#0b4b38</color></resources>' > $R/values/quran_bg.xml
+          X='<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/quran_bg"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'
+          echo "$X" > $R/mipmap-anydpi-v26/ic_launcher.xml
+          echo "$X" > $R/mipmap-anydpi-v26/ic_launcher_round.xml
+      - run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quran-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
