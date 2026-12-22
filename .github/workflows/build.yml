@@ -6,29 +6,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 20
+        with: { node-version: 20 }
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+        with: { distribution: temurin, java-version: 17 }
       - run: sudo apt-get update && sudo apt-get install -y imagemagick
-      - run: mkdir -p www && cp index.html www/
+      - run: curl -fL --retry 3 -o salah.mp3 'https://archive.org/download/zakrny_20190306/%D8%A7%D9%84%D9%84%D9%87%D9%85%20%D8%B5%D9%84%20%D9%88%D8%B3%D9%84%D9%85%20%D8%B9%D9%84%D9%89%20%D9%86%D8%A8%D9%8A%D9%86%D8%A7%20%D9%85%D8%AD%D9%85%D8%AF%20%28%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%29.mp3'
+      - run: mkdir -p www && cp index.html salah.mp3 www/
       - run: npm install
       - run: npx cap add android
       - run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
-      - name: icon
-        run: |
+      - run: |
           R=android/app/src/main/res
-          for n in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            convert icon.png -resize 432x432 $R/mipmap-$n/ic_launcher_foreground.png
-            convert icon.png -background '#0b4b38' -flatten -gravity center -crop 70%x70%+0+0 +repage -resize 192x192 $R/mipmap-$n/ic_launcher.png
+          for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            IFS=: read n a b <<< "$d"
+            convert icon.png -resize ${b}x${b} $R/mipmap-$n/ic_launcher_foreground.png
+            convert icon.png -background '#0b4b38' -flatten -gravity center -crop 70%x70%+0+0 +repage -resize ${a}x${a} $R/mipmap-$n/ic_launcher.png
             cp $R/mipmap-$n/ic_launcher.png $R/mipmap-$n/ic_launcher_round.png
           done
           echo '<resources><color name="quran_bg">#0b4b38</color></resources>' > $R/values/quran_bg.xml
           X='<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/quran_bg"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'
           echo "$X" > $R/mipmap-anydpi-v26/ic_launcher.xml
           echo "$X" > $R/mipmap-anydpi-v26/ic_launcher_round.xml
+      - run: mkdir -p android/app/src/main/res/raw && cp salah.mp3 android/app/src/main/res/raw/
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
