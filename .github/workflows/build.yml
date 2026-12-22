@@ -41,6 +41,9 @@ jobs:
           echo "$X" > $R/mipmap-anydpi-v26/ic_launcher.xml
           echo "$X" > $R/mipmap-anydpi-v26/ic_launcher_round.xml
       - run: mkdir -p android/app/src/main/res/raw && cp salah.mp3 adhan.mp3 android/app/src/main/res/raw/
+      - run: |
+          sed -i 's#<application#<application android:usesCleartextTraffic="true"#' android/app/src/main/AndroidManifest.xml
+          python3 -c "import json;p='android/app/src/main/assets/capacitor.config.json';c=json.load(open(p));c['android']={'allowMixedContent':True};json.dump(c,open(p,'w'))"
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
