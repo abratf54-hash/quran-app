@@ -25,7 +25,7 @@ jobs:
           rep("if(!load('azanoff'))await LN.schedule(","await LN.createChannel({id:'adhan',name:'Adhan',sound:'adhan.mp3',importance:5,visibility:1});if(!load('azanoff'))await LN.schedule(")
           rep("if(!t||load('azanoff'))return;","if(!t||load('azanoff')||window.Capacitor)return;")
           rep("width=device-width,initial-scale=1,","width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,")
-          rep("</body>","<style>html,body{overflow-x:hidden;width:100%;max-width:100%}#wipe{display:none}main,footer{min-width:0}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.five{grid-template-columns:repeat(5,minmax(0,1fr))}input,textarea{min-width:0;max-width:100%}footer{overflow:hidden}footer nav{gap:4px}footer nav .btn{flex:1 1 0;min-width:0;overflow:hidden;margin:0;padding:4px 0;font-size:11px}.tile,.card{min-width:0;overflow-wrap:anywhere}</style></body>")
+          rep("</body>","<style>.mpage{background:#fffdf5;border:3px double #a8741a;border-radius:10px;padding:8px 12px;margin:10px 0}.mpage .quran{border:0;box-shadow:none;background:none;padding:0;animation:none;color:#14251f}.mtop,.mnum{text-align:center;color:#a8741a;margin:2px}.shead{display:block;text-align:center;margin:12px 0;padding:6px;border:2px solid #a8741a;border-radius:40px;background:#0f5c45;color:#f8e3a8;font:700 22px 'Reem Kufi',sans-serif}.basm{display:block;text-align:center}html,body{overflow-x:hidden;width:100%;max-width:100%}#wipe{display:none}main,footer{min-width:0}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.five{grid-template-columns:repeat(5,minmax(0,1fr))}input,textarea{min-width:0;max-width:100%}footer{overflow:hidden}footer nav{gap:4px}footer nav .btn{flex:1 1 0;min-width:0;overflow:hidden;margin:0;padding:4px 0;font-size:11px}.tile,.card{min-width:0;overflow-wrap:anywhere}</style></body>")
           rep("setInterval(planSalah,5000);","")
           rep("setInterval(()=>{if(load('nosalah'))return;remind();if(!window.Capacitor)new Audio('salah.mp3').play().catch(()=>{})},300000);","")
           rep("</body>",r"""<style>html,body{overflow-x:hidden;max-width:100%}body{touch-action:pan-y}#wipe{display:none!important}</style>
@@ -42,6 +42,19 @@ jobs:
           setInterval(()=>{const d=new Date(),k=d.toTimeString().slice(0,5);if(load('nosalah')||d.getMinutes()%mins()||k===lastMin)return;lastMin=k;remind();if(!window.Capacitor)new Audio('salah.mp3').play().catch(()=>{})},5000);
           function salahCard(){const state=el('p'),show=()=>state.textContent=load('nosalah')?'التذكير مقفول':'التذكير كل '+mins()+' دقيقة';show();
            return card('الصلاة على النبي',state,...[5,10,15,30,60].map(n=>btn(n+' دقيقة',()=>{save('salahMin',n);save('nosalah','');show()})),btn('إيقاف',()=>{save('nosalah','1');show()}))}
+          async function mushaf(n){n=Math.min(604,Math.max(1,n));const box=start('المصحف الشريف'),v=view;
+           try{const d=(await get('https://api.alquran.cloud/v1/page/'+n+'/quran-uthmani')).data.ayahs;if(v!==view)return;save('page',n);
+            const pg=el('div','mpage'),txt=el('div','quran');txt.style.fontSize=size+'px';pg.append(el('p','mtop','الجزء '+d[0].juz.toLocaleString('ar-EG')),txt);
+            d.forEach(x=>{const s=x.surah.number;let t=x.text;if(x.numberInSurah===1){txt.append(el('div','shead',x.surah.name));
+              if(s!==1&&s!==9){const w=t.split(' ');txt.append(el('div','basm',w.slice(0,4).join(' ')));t=w.slice(4).join(' ')}}
+             const num=el('span','ay',' ﴿'+x.numberInSurah.toLocaleString('ar-EG')+'﴾ ');num.onclick=()=>tafsir(s,x.numberInSurah);txt.append(t,num)});
+            pg.append(el('p','mnum',n.toLocaleString('ar-EG')));
+            let x0;pg.ontouchstart=e=>x0=e.touches[0].clientX;pg.ontouchend=e=>{const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>70)mushaf(n+(dx>0?1:-1))};
+            const jump=el('input');jump.type='number';jump.placeholder='رقم الصفحة من 1 إلى 604';
+            box.replaceChildren(btn('فهرس السور',()=>go('quran')),btn('استماع للسورة',()=>track(d[0].surah.number),'btn on'),pg,btn('الصفحة السابقة',()=>mushaf(n-1)),btn('الصفحة التالية',()=>mushaf(n+1),'btn on'),jump,btn('اذهب',()=>mushaf(+jump.value||n)))
+           }catch(e){if(v===view)fail(box,()=>mushaf(n))}}
+          surah=async function(s){save('surah',s);try{mushaf((await get('https://api.alquran.cloud/v1/surah/'+s+'/quran-uthmani')).data.ayahs[0].page)}catch(e){fail(start('المصحف الشريف'),()=>surah(s))}};
+          const oldQuran=quran;quran=async function(){await oldQuran();const h=m.querySelector('h1'),p=+load('page')||1;if(h)h.after(btn('افتح المصحف — صفحة '+p,()=>mushaf(p),'cta'))};tabs.quran=quran;
           const oldHome=home;home=function(){oldHome();const g=m.querySelector('.grid');if(g)g.before(salahCard())};tabs.home=home;home();
           </script>
           </body>""")
@@ -49,7 +62,9 @@ jobs:
           open(p,'w',encoding='utf-8').write(s)
           PY
       - run: curl -fL --retry 3 -o adhan.mp3 https://cdn.aladhan.com/audio/adhans/a9.mp3
-      - run: mkdir -p www && cp index.html salah.mp3 www/
+      - run: mkdir -p www && cp index.html salah.mp3 mushaf.js www/
+      - run: curl -fL --retry 3 -o www/quran.json https://api.alquran.cloud/v1/quran/quran-uthmani
+      - run: sed -i 's#</body>#<script src="mushaf.js"></script></body>#' www/index.html
       - run: npm install
       - run: npx cap add android
       - run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
