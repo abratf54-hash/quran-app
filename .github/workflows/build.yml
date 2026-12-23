@@ -9,8 +9,11 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick ffmpeg
       - run: curl -fL --retry 3 -o salah.mp3 'https://archive.org/download/zakrny_20190306/%D8%A7%D9%84%D9%84%D9%87%D9%85%20%D8%B5%D9%84%20%D9%88%D8%B3%D9%84%D9%85%20%D8%B9%D9%84%D9%89%20%D9%86%D8%A8%D9%8A%D9%86%D8%A7%20%D9%85%D8%AD%D9%85%D8%AF%20%28%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%29.mp3'
+      - run: |
+          t=$(ffmpeg -i salah.mp3 -af silencedetect=noise=-35dB:d=0.3 -f null - 2>&1 | sed -n 's/.*silence_start: //p' | awk '$1>2.5{print; exit}')
+          ffmpeg -y -i salah.mp3 -t ${t:-6.5} once.mp3 && mv once.mp3 salah.mp3
       - run: |
           python3 - <<'PY'
           p='index.html';s=open(p,encoding='utf-8').read()
@@ -21,6 +24,28 @@ jobs:
           rep("({id:i+1,","({id:i+1,channelId:'adhan',")
           rep("if(!load('azanoff'))await LN.schedule(","await LN.createChannel({id:'adhan',name:'Adhan',sound:'adhan.mp3',importance:5,visibility:1});if(!load('azanoff'))await LN.schedule(")
           rep("if(!t||load('azanoff'))return;","if(!t||load('azanoff')||window.Capacitor)return;")
+          rep("width=device-width,initial-scale=1,","width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,")
+          rep("</body>","<style>html,body{overflow-x:hidden;width:100%;max-width:100%}#wipe{display:none}main,footer{min-width:0}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.five{grid-template-columns:repeat(5,minmax(0,1fr))}input,textarea{min-width:0;max-width:100%}footer{overflow:hidden}footer nav{gap:4px}footer nav .btn{flex:1 1 0;min-width:0;overflow:hidden;margin:0;padding:4px 0;font-size:11px}.tile,.card{min-width:0;overflow-wrap:anywhere}</style></body>")
+          rep("setInterval(planSalah,5000);","")
+          rep("setInterval(()=>{if(load('nosalah'))return;remind();if(!window.Capacitor)new Audio('salah.mp3').play().catch(()=>{})},300000);","")
+          rep("</body>",r"""<style>html,body{overflow-x:hidden;max-width:100%}body{touch-action:pan-y}#wipe{display:none!important}</style>
+          <script>
+          const mins=()=>+load('salahMin')||5;
+          let salahKey,lastMin='';
+          async function salahPlan(){if(!LN)return;const n=mins(),key=load('nosalah')?'off':n;if(key===salahKey)return;salahKey=key;
+           try{if((await LN.requestPermissions()).display!=='granted'){salahKey='';return}
+            await LN.cancel({notifications:[...Array(12).keys()].map(i=>({id:101+i}))});
+            if(key==='off')return;
+            await LN.createChannel({id:'salah',name:'Salah',sound:'salah.mp3',importance:4,visibility:1});
+            await LN.schedule({notifications:[...Array(60/n).keys()].map(i=>({id:101+i,channelId:'salah',title:'صلِّ على النبي ﷺ',body:salah,schedule:{on:{minute:i*n},allowWhileIdle:true}}))})}catch(e){salahKey=''}}
+          setInterval(salahPlan,3000);
+          setInterval(()=>{const d=new Date(),k=d.toTimeString().slice(0,5);if(load('nosalah')||d.getMinutes()%mins()||k===lastMin)return;lastMin=k;remind();if(!window.Capacitor)new Audio('salah.mp3').play().catch(()=>{})},5000);
+          function salahCard(){const state=el('p'),show=()=>state.textContent=load('nosalah')?'التذكير مقفول':'التذكير كل '+mins()+' دقيقة';show();
+           return card('الصلاة على النبي',state,...[5,10,15,30,60].map(n=>btn(n+' دقيقة',()=>{save('salahMin',n);save('nosalah','');show()})),btn('إيقاف',()=>{save('nosalah','1');show()}))}
+          const oldHome=home;home=function(){oldHome();const g=m.querySelector('.grid');if(g)g.before(salahCard())};tabs.home=home;home();
+          </script>
+          </body>""")
+          rep("التذكير كل 5 دقايق","التذكير شغال")
           open(p,'w',encoding='utf-8').write(s)
           PY
       - run: curl -fL --retry 3 -o adhan.mp3 https://cdn.aladhan.com/audio/adhans/a9.mp3
@@ -44,6 +69,18 @@ jobs:
       - run: |
           sed -i 's#<application#<application android:usesCleartextTraffic="true"#' android/app/src/main/AndroidManifest.xml
           python3 -c "import json;p='android/app/src/main/assets/capacitor.config.json';c=json.load(open(p));c['android']={'allowMixedContent':True};json.dump(c,open(p,'w'))"
+      - run: |
+          cat > android/app/src/main/java/com/ahmedrabie/quran/MainActivity.java <<'JAVA'
+          package com.ahmedrabie.quran;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle b) {
+              super.onCreate(b);
+              getBridge().getWebView().getSettings().setTextZoom(100);
+            }
+          }
+          JAVA
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
