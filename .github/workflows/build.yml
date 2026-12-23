@@ -59,6 +59,11 @@ jobs:
           </script>
           </body>""")
           rep("التذكير كل 5 دقايق","التذكير شغال")
+          import re
+          s,n=re.subn(r"function greet\(\)\{.*?,3000\)\}","function greet(){setTimeout(()=>sp.style.display='none',5000)}",s,flags=re.S)
+          assert n==1
+          rep('<div id="splash"></div>','<div id="splash"><div class="lg">A.R</div><h2>القرآن الكريم</h2><div class="ln"><i></i></div><p class="pw">Powered by Ahmed Rabie</p></div>')
+          rep('</head>','<style>html body #splash{background:#06291f!important;animation:none!important;justify-content:center!important;gap:18px}#splash .lg{width:104px;height:104px;border:1.5px solid #d9b25c;border-radius:28px;display:grid;place-items:center;font:700 34px Georgia,serif;color:#f2d58a;direction:ltr}#splash h2{font-size:30px!important;color:#f8e3a8!important;text-shadow:none!important;margin:0}#splash .ln{width:140px;height:2px;background:#ffffff22;overflow:hidden}#splash .ln i{display:block;height:100%;background:#d9b25c;animation:fill 4.8s ease both}@keyframes fill{from{width:0}}#splash .pw{position:absolute;bottom:38px;left:0;right:0;text-align:center;font:13px Georgia,serif;letter-spacing:2px;color:#b9c9c0!important;direction:ltr}</style></head>')
           open(p,'w',encoding='utf-8').write(s)
           PY
       - run: curl -fL --retry 3 -o adhan.mp3 https://cdn.aladhan.com/audio/adhans/a9.mp3
@@ -111,7 +116,7 @@ jobs:
           #splash{background:#06291f!important;animation:none!important;justify-content:center!important;gap:18px}
           #splash .lg{width:104px;height:104px;border:1.5px solid #d9b25c;border-radius:28px;display:grid;place-items:center;font:700 34px Georgia,serif;color:#f2d58a;direction:ltr;animation:rise .8s both}
           #splash h2{font-size:30px!important;text-shadow:none!important;animation:rise 1s both}
-          #splash .ln{width:140px;height:2px;background:#ffffff22;overflow:hidden}#splash .ln i{display:block;height:100%;background:#d9b25c;animation:fill 2.8s ease both}
+          #splash .ln{width:140px;height:2px;background:#ffffff22;overflow:hidden}#splash .ln i{display:block;height:100%;background:#d9b25c;animation:fill 4.8s ease both}
           #splash .pw{position:absolute;bottom:38px;left:0;right:0;font:13px Georgia,serif;letter-spacing:2px;color:#b9c9c0!important;direction:ltr}
           .secs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0}.secs .btn{margin:0;padding:8px 2px;font-size:14px}
           .sec{display:none}.sec.sel{display:block}
@@ -119,8 +124,6 @@ jobs:
           </style>
           <script>
           (()=>{
-          const s=$('#splash'),line=el('div','ln');line.append(el('i'));
-          s.replaceChildren(el('div','lg','A.R'),el('h2','','القرآن الكريم'),line,el('p','pw','Powered by Ahmed Rabie'));
           const prev=home;let cur=0;
           home=function(){prev();const tiles=[...m.querySelectorAll('.tile')],cards=[...m.querySelectorAll('section.card')];
            const names=['القرآن','الصلاة','الأذكار','المزيد'],secs=names.map(()=>el('div','sec')),grids=names.map(()=>el('div','grid three'));
@@ -175,7 +178,7 @@ jobs:
       - run: npm install
       - run: npm install @capacitor/filesystem@6.0.0 @capacitor/app@6.0.0
       - run: npx cap add android
-      - run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
+      - run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.USE_EXACT_ALARM"/></manifest>#' android/app/src/main/AndroidManifest.xml
       - run: |
           R=android/app/src/main/res
           for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
