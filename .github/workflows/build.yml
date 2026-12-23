@@ -65,7 +65,115 @@ jobs:
       - run: mkdir -p www && cp index.html salah.mp3 mushaf.js www/
       - run: curl -fL --retry 3 -o www/quran.json https://api.alquran.cloud/v1/quran/quran-uthmani
       - run: sed -i 's#</body>#<script src="mushaf.js"></script></body>#' www/index.html
+      - run: |
+          cat >> www/index.html <<'UI'
+          <style>
+          body{padding-bottom:96px!important}body.playing-bar{padding-bottom:200px!important}
+          footer{left:0!important;right:0!important;bottom:0!important;max-width:640px!important;border-radius:22px 22px 0 0!important;border-width:2px 0 0!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;backdrop-filter:none!important}
+          footer.idle>:not(#tabs){display:none!important}
+          #tabs{margin:0;gap:0}
+          #tabs .btn{border:0!important;background:none!important;box-shadow:none!important;color:var(--mute)!important;padding:2px 0!important;line-height:1.5!important;border-radius:14px!important}
+          #tabs .btn::before{display:block;font-size:21px}
+          #tabs [data-t=home]::before{content:'🏠'}#tabs [data-t=quran]::before{content:'📖'}#tabs [data-t=radio]::before{content:'📻'}#tabs [data-t=azkar]::before{content:'📿'}#tabs [data-t=more]::before{content:'⚙️'}
+          #tabs .on{background:#0f5c4526!important;color:var(--gold)!important;font-weight:700}
+          #ctl{margin:4px 0;justify-content:center;gap:10px}
+          #ctl .btn{flex:0 0 46px;height:40px;border-radius:40px!important;padding:0!important;font-size:15px!important}
+          #ctl #pp{flex-basis:64px;background:#0f5c45!important;color:#fff8e6!important}
+          #seek{height:14px}
+          </style>
+          <script>
+          (()=>{const f=document.querySelector('footer'),navs=f.querySelectorAll('nav'),ctl=navs[0],tabsBar=navs[navs.length-1];ctl.id='ctl';tabsBar.id='tabs';
+          $('#prev').textContent='⏭';$('#next').textContent='⏮';$('#sh').textContent='🎙️';
+          const show=on=>{f.classList.toggle('idle',!on);document.body.classList.toggle('playing-bar',on)};
+          const x=el('button','btn','✕');x.onclick=()=>{a.pause();azan.pause();show(false)};ctl.append(x);
+          a.addEventListener('loadstart',()=>{if(a.getAttribute('src'))show(true)});show(false)})();
+          </script>
+          <style>
+          #splash{background:#07382b!important;animation:none!important;justify-content:center!important;gap:18px!important}
+          #splash .logo{width:104px;height:104px;border-radius:26px;display:grid;place-items:center;background:#f8e3a8;color:#07382b;font:700 38px Georgia,serif;direction:ltr;animation:in .8s both}
+          #splash h2{font-size:30px!important;color:#fff!important;text-shadow:none!important;animation:in .8s .2s both!important}
+          #splash .line{width:120px;height:3px;border-radius:3px;background:#ffffff22;overflow:hidden}
+          #splash .line::after{content:'';display:block;height:100%;background:#f8e3a8;animation:load 2.7s ease-in-out both}
+          #splash .by{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font:14px sans-serif;letter-spacing:1px;color:#ffffffb0!important;direction:ltr}
+          @keyframes in{from{opacity:0;transform:translateY(14px)}}
+          @keyframes load{from{width:0}to{width:100%}}
+          </style>
+          <script>
+          (()=>{const by='Powered by Ahmed Rabie';
+          sp.replaceChildren(el('div','logo','A.R'),el('h2','','القرآن الكريم'),el('div','line'),el('p','by',by));
+          const sign=()=>{const p=m.querySelector('.sig p');if(p){p.textContent=by;p.dir='ltr'}};
+          const before=home;home=function(){before();sign()};tabs.home=home;sign()})();
+          </script>
+          UI
+      - run: |
+          cat >> www/index.html <<'UI2'
+          <style>
+          #splash{background:#06291f!important;animation:none!important;justify-content:center!important;gap:18px}
+          #splash .lg{width:104px;height:104px;border:1.5px solid #d9b25c;border-radius:28px;display:grid;place-items:center;font:700 34px Georgia,serif;color:#f2d58a;direction:ltr;animation:rise .8s both}
+          #splash h2{font-size:30px!important;text-shadow:none!important;animation:rise 1s both}
+          #splash .ln{width:140px;height:2px;background:#ffffff22;overflow:hidden}#splash .ln i{display:block;height:100%;background:#d9b25c;animation:fill 2.8s ease both}
+          #splash .pw{position:absolute;bottom:38px;left:0;right:0;font:13px Georgia,serif;letter-spacing:2px;color:#b9c9c0!important;direction:ltr}
+          .secs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0}.secs .btn{margin:0;padding:8px 2px;font-size:14px}
+          .sec{display:none}.sec.sel{display:block}
+          .mus .now{background:#d9b25c55;border-radius:6px}
+          </style>
+          <script>
+          (()=>{
+          const s=$('#splash'),line=el('div','ln');line.append(el('i'));
+          s.replaceChildren(el('div','lg','A.R'),el('h2','','القرآن الكريم'),line,el('p','pw','Powered by Ahmed Rabie'));
+          const prev=home;let cur=0;
+          home=function(){prev();const tiles=[...m.querySelectorAll('.tile')],cards=[...m.querySelectorAll('section.card')];
+           const names=['القرآن','الصلاة','الأذكار','المزيد'],secs=names.map(()=>el('div','sec')),grids=names.map(()=>el('div','grid three'));
+           const by=(t,list)=>{const i=list.findIndex(r=>r.test(t));return i<0?3:i};
+           tiles.forEach(t=>grids[by(t.textContent,[/المصحف|الأجزاء|الإذاعة|البحث|الشيوخ|بالصفحة|بالربع|آية|الرقية|التسميع|تكرار|سورة|الختمة|تمرير/,/القبلة|الصلاة|صلوات|قيام|رمضان|الصيام|المناسبات|التاريخ|سنن/,/الأذكار|دعية|حديث|تقدّمي|الأركان/])].append(t));
+           secs.forEach((x,i)=>x.append(grids[i]));
+           cards.forEach(c=>{const h=c.querySelector('h3').textContent;if(/المكتبة|مزايا/.test(h))return c.remove();
+            secs[/الصلاة على|المسبحة|رسالة/.test(h)?2:/مواقيت|الأذان/.test(h)?1:/ورد|تقدّم/.test(h)?1:3].append(c)});
+           m.querySelectorAll('.grid').forEach(g=>{if(!g.closest('.sec')&&!grids.includes(g))g.remove()});
+           const bar=el('div','secs'),chips=names.map((n,i)=>btn(n,()=>pick(i))),pick=i=>{cur=i;secs.forEach((x,j)=>x.classList.toggle('sel',i===j));chips.forEach((c,j)=>c.classList.toggle('on',i===j))};
+           bar.append(...chips);const sig=m.querySelector('.sig');m.append(bar,...secs);if(sig)m.append(sig);pick(cur)};
+          tabs.home=home;home();
+
+          const FS=window.Capacitor&&window.Capacitor.Plugins.Filesystem,saved=()=>JSON.parse(load('dl')||'{}'),oldPlay=play;
+          let wanted='';
+          play=function(url,name){wanted=url;const f=saved()[url];oldPlay(f?window.Capacitor.convertFileSrc(f):url,name)};
+          const dl=btn('⬇',async()=>{const url=wanted;if(!FS)return toast('التحميل متاح في تطبيق أندرويد');if(!url.endsWith('.mp3'))return toast('شغّل سورة الأول، الإذاعة مابتتحملش');
+           if(saved()[url])return toast('محمّلة قبل كده');toast('جارٍ التحميل…');
+           try{const path=url.replace(/[^a-z0-9]/gi,'_')+'.mp3';await FS.downloadFile({url,path,directory:'DATA'});const u=(await FS.getUri({path,directory:'DATA'})).uri,d=saved();d[url]=u;save('dl',JSON.stringify(d));toast('اتحملت، وتتسمع من غير نت')}catch(e){toast('التحميل فشل')}});
+          $('#ctl').append(dl);
+
+          let data,list=[],spans=[],at=-1;
+          const reader=new Audio();
+          const stop=()=>{reader.pause();spans.forEach(x=>x.classList.remove('now'));at=-1};
+          const next=()=>{spans.forEach(x=>x.classList.remove('now'));if(++at>=list.length)return stop();spans[at].classList.add('now');spans[at].scrollIntoView({block:'center',behavior:'smooth'});
+           reader.src='https://cdn.islamic.network/quran/audio/128/ar.alafasy/'+list[at]+'.mp3';reader.play().catch(()=>toast('تعذّر تشغيل الصوت'))};
+          reader.onended=next;a.addEventListener('play',stop);
+          new MutationObserver(async()=>{const body=m.querySelector('.mus');if(!body){if(at>=0)stop();return}if(body.dataset.hl)return;body.dataset.hl=1;stop();
+           spans=[...body.querySelectorAll('.mk')].map(mk=>{let t=mk.previousSibling;const w=el('span');body.insertBefore(w,mk);if(t&&t.nodeType===3)w.append(t);return w});
+           data=data||(await (await fetch('quran.json')).json()).data.surahs;
+           const p=+load('mpage');list=data.flatMap(x=>x.ayahs).filter(x=>x.page===p).map(x=>x.number);
+           body.before(btn('▶ تلاوة مع تظليل الآية',()=>{a.pause();at=-1;next()},'btn on'),btn('إيقاف التلاوة',stop))}).observe(m,{childList:true,subtree:true});
+          })();
+          </script>
+          UI2
+          sed -i 's/تصميم وتنفيذ أحمد ربيع/Powered by Ahmed Rabie/g' www/index.html
+      - run: |
+          cat >> www/index.html <<'UI3'
+          <style>
+          body *:not(#splash *):not(#party *),h1::after,.row::after{animation:none!important;transition:none!important}
+          .row::after{display:none}
+          body{background-attachment:scroll!important}
+          .card,.tile,.dhikr,.row,.cta,h1,footer{box-shadow:none!important;backdrop-filter:none!important}
+          .row,.dhikr{content-visibility:auto;contain-intrinsic-size:auto 70px}
+          </style>
+          <script>
+          (()=>{const App=window.Capacitor&&window.Capacitor.Plugins.App;if(!App)return;
+          App.addListener('backButton',()=>{if($('#party'))return $('#party').remove();
+           const h=m.querySelector('h1');if(h&&h.textContent.replace(/\s/g,'')==='القرآنالكريم')App.exitApp();else go('home')})})();
+          </script>
+          UI3
       - run: npm install
+      - run: npm install @capacitor/filesystem@6.0.0 @capacitor/app@6.0.0
       - run: npx cap add android
       - run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
       - run: |
